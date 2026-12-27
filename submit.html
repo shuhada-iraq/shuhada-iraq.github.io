@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أرسل اسم شهيد</title>
+<style>
+body{margin:0 auto;max-width:460px;padding:16px;background:#07121c;color:#f1eadb;font:1rem Tahoma,sans-serif}
+h1{color:#d9ad55}
+input,textarea,button{box-sizing:border-box;width:100%;margin:6px 0;padding:11px;font:inherit;border-radius:8px;border:1px solid #d9ad55;background:#10202e;color:#f1eadb}
+li{display:flex;gap:8px;align-items:center;justify-content:space-between}li button{width:auto}
+ul{padding:0}[hidden]{display:none!important}
+</style></head><body>
+<h1>أرسل اسم شهيد</h1><p>يظهر الاسم بعد مراجعة الإدارة. أرسل بموافقة العائلة.</p><p id="msg" aria-live="polite"></p>
+<form id="add"><input id="name" placeholder="اسم الشهيد" required><input id="place" placeholder="المحافظة" required><input id="date" placeholder="سنة الاستشهاد"><textarea id="details" placeholder="نبذة" rows="3"></textarea><label>الصورة<input id="photo" type="file" accept="image/*"></label><button id="save">إرسال</button></form>
+<a href="index.html" style="color:#d9ad55">ارجع للكرة</a>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+if(typeof CONFIG==='undefined'||!CONFIG.apiKey){document.getElementById('msg').textContent='الداتا بيس بعدها ما مربوطة.';document.querySelectorAll('input,textarea,button').forEach(e=>e.disabled=true);throw new Error('no config')}
+firebase.initializeApp(CONFIG);
+const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t;
+async function shrink(f){if(!f)return'';const im=await createImageBitmap(f),k=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+$('add').onsubmit=async e=>{e.preventDefault();$('save').disabled=true;say('دا ينرسل...');
+ try{const m={photo:await shrink($('photo').files[0])};['name','place','date','details'].forEach(k=>m[k]=$(k).value.trim());await firebase.firestore().collection('pending').add(m);$('add').reset();say('وصل طلبك، وينعرض بعد الموافقة.')}
+ catch(err){say('ما انرسل. جرّب صورة ثانية أو تأكد من الإنترنت.')}
+ $('save').disabled=false};
+</script></body></html>

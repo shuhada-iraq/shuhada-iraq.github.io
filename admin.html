@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>إدارة الأسماء</title>
+<style>
+body{margin:0 auto;max-width:460px;padding:16px;background:#07121c;color:#f1eadb;font:1rem Tahoma,sans-serif}
+h1{color:#d9ad55}
+input,textarea,button{box-sizing:border-box;width:100%;margin:6px 0;padding:11px;font:inherit;border-radius:8px;border:1px solid #d9ad55;background:#10202e;color:#f1eadb}
+li{display:flex;gap:8px;align-items:center;justify-content:space-between}li button{width:auto}
+ul{padding:0}[hidden]{display:none!important}
+</style></head><body>
+<h1>إدارة أسماء الشهداء</h1><p id="msg" aria-live="polite"></p>
+<form id="login"><input id="em" type="email" placeholder="الإيميل" required><input id="pw" type="password" placeholder="كلمة السر" required><button>دخول</button></form>
+<div id="panel" hidden>
+<form id="add"><input id="name" placeholder="اسم الشهيد" required><input id="place" placeholder="المحافظة" required><input id="date" placeholder="سنة الاستشهاد"><textarea id="details" placeholder="نبذة" rows="3"></textarea><label>الصورة<input id="photo" type="file" accept="image/*"></label><button id="save">إضافة</button></form>
+<h2>طلبات العوائل</h2><ul id="wait"></ul><h2>الأسماء المنشورة</h2><ul id="list"></ul><button id="out">خروج</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+if(typeof CONFIG==='undefined'||!CONFIG.apiKey){document.getElementById('msg').textContent='الداتا بيس بعدها ما مربوطة.';document.querySelectorAll('input,textarea,button').forEach(e=>e.disabled=true);throw new Error('no config')}
+firebase.initializeApp(CONFIG);
+const $=id=>document.getElementById(id),db=firebase.firestore().collection('martyrs'),auth=firebase.auth();
+const say=t=>$('msg').textContent=t;
+let stop;
+auth.onAuthStateChanged(u=>{$('login').hidden=!!u;$('panel').hidden=!u;if(stop)stop();if(u)stop=db.onSnapshot(q=>{$('list').textContent='';q.forEach(d=>{const li=document.createElement('li'),b=document.createElement('button');li.textContent=d.data().name+'، '+d.data().place;b.textContent='حذف';b.onclick=()=>{if(confirm('تحذف هذا الاسم؟'))d.ref.delete().catch(()=>say('ما انحذف. تأكد من الصلاحيات.'))};li.appendChild(b);$('list').appendChild(li)})})});
+const pend=firebase.firestore().collection('pending');let stopP;
+auth.onAuthStateChanged(u=>{if(stopP)stopP();if(u)stopP=pend.onSnapshot(q=>{$('wait').textContent='';q.forEach(d=>{const m=d.data(),li=document.createElement('li'),t=document.createElement('span');li.style.flexWrap='wrap';t.textContent=[m.name,m.place,m.date,m.details].filter(Boolean).join('، ');
+ if(m.photo&&m.photo.startsWith('data:image/')){const im=new Image(90);im.src=m.photo;li.appendChild(im)}li.appendChild(t);
+ [['موافقة',async()=>{const b=firebase.firestore().batch();b.set(db.doc(d.id),m);b.delete(d.ref);await b.commit()}],['رفض',()=>d.ref.delete()]].forEach(([k,f])=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>f().catch(()=>say('ما تنفذ. تأكد من الصلاحيات.'));li.appendChild(b)});$('wait').appendChild(li)})},()=>say('ما گدرنا نقرأ الطلبات.'))});
+$('login').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(()=>say('الإيميل أو كلمة السر غلط.'))};
+$('out').onclick=()=>auth.signOut();
+// تصغير الصورة حتى تنحفظ ويا الاسم
+async function shrink(f){if(!f)return'';const im=await createImageBitmap(f),k=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
+$('add').onsubmit=async e=>{e.preventDefault();$('save').disabled=true;say('دا ينحفظ...');
+ try{const m={photo:await shrink($('photo').files[0])};['name','place','date','details'].forEach(k=>m[k]=$(k).value.trim());await db.add(m);$('add').reset();say('انضاف الاسم.')}
+ catch(err){say('ما انحفظ. تأكد من الصلاحيات والإنترنت.')}
+ $('save').disabled=false};
+</script></body></html>
