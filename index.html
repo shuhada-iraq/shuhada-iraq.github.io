@@ -146,7 +146,15 @@ const inst=new THREE.InstancedMesh(new THREE.PlaneGeometry(size,size),new THREE.
 const o=new THREE.Object3D(),col=new THREE.Color();
 const color=t=>Math.abs(t.lat)<19.5?0x000000:0xffffff;
 const photos=[];
-tiles.filter(t=>t.m).forEach(t=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(rad(STEP)*.82,rad(STEP)*.82),new THREE.MeshBasicMaterial({color:0xffc233}));q.position.copy(vec(t.lat,t.lon,1.004));q.lookAt(vec(t.lat,t.lon,2));globe.add(q)});
+// صورة الشهيد على الكرة
+const side=rad(STEP)*.82;
+tiles.forEach((t,i)=>{if(!t.m)return;
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ const frame=()=>{};
+ x.fillStyle='#10202e';x.fillRect(0,0,256,256);x.fillStyle='#9fb0bd';x.beginPath();x.arc(128,100,46,0,7);x.fill();x.beginPath();x.ellipse(128,250,88,86,0,Math.PI,0);x.fill();frame();
+ const tex=new THREE.CanvasTexture(c);
+ if(t.m.photo){const im=new Image();im.onload=()=>{const k=Math.min(im.width,im.height);x.drawImage(im,(im.width-k)/2,(im.height-k)/4,k,k,0,0,256,256);frame();tex.needsUpdate=true};im.src=t.m.photo}
+ const q=new THREE.Mesh(new THREE.PlaneGeometry(side,side),new THREE.MeshBasicMaterial({map:tex}));q.position.copy(vec(t.lat,t.lon,1.004));q.lookAt(vec(t.lat,t.lon,2));q.userData.i=i;globe.add(q);photos.push(q)});
 tiles.forEach((t,i)=>{o.position.copy(vec(t.lat,t.lon,1));o.lookAt(vec(t.lat,t.lon,2));o.updateMatrix();inst.setMatrixAt(i,o.matrix);inst.setColorAt(i,col.setHex(color(t)))});
 globe.add(inst);inst.renderOrder=2;
 const rings=[];
