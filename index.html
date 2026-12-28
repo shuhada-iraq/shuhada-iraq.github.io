@@ -45,11 +45,45 @@ header{position:relative;z-index:2}
 #enter{padding:14px 44px;border-radius:40px;font-size:1.2rem;animation:glow 2.2s ease-in-out infinite}
 @keyframes glow{50%{box-shadow:0 0 28px #d9ad55}}
 @media (prefers-reduced-motion:reduce){#intro,#intro *{animation:none!important;transition:none!important;opacity:1}#intro.go{opacity:0}}
+/* تحسينات التصميم */
+header p+p{display:none}
+h1::after{content:"";display:block;width:140px;height:2px;margin:4px auto;background:linear-gradient(90deg,transparent,#d9ad55,transparent)}
+#q{border-radius:30px;text-align:center}
+#intro{overflow:hidden}
+#verse{font:700 1.15rem Amiri,serif;color:#d9ad55;line-height:2.1;max-width:420px}
+.spark{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:#ffd36b;box-shadow:0 0 8px #ffb526;animation:float linear infinite;pointer-events:none}
+@keyframes float{to{transform:translateY(-105vh);opacity:0}}
+.candles{display:flex;gap:26px;height:58px;align-items:flex-end}
+.candle{position:relative;width:12px;height:34px;border-radius:3px;background:linear-gradient(#fff6dc,#c9b98e)}
+.candle::before{content:"";position:absolute;bottom:100%;left:1px;width:10px;height:18px;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 50% 70%,#fff,#ffc233 45%,#e25c12);box-shadow:0 0 18px #ffab2e;animation:flame .9s ease-in-out infinite alternate;transform-origin:bottom}
+@keyframes flame{to{transform:scale(.85,1.15) rotate(4deg)}}
+#card{border-radius:24px 24px 0 0;border:2px solid #d9ad55;border-bottom:0}
+#card::before{content:"";position:absolute;top:18px;left:-34px;width:130px;height:16px;background:#000;border-block:1px solid #d9ad55;transform:rotate(-45deg)}
+#ph{border:3px double #d9ad55;border-radius:12px;padding:4px;box-shadow:0 0 28px rgba(217,173,85,.35)}
+#ph img{border-radius:7px}
+#card .candles{justify-content:center;display:none}
+#card.lit .candles{display:flex}
+#latest{display:flex;gap:10px;overflow-x:auto;padding:6px 14px;scrollbar-width:none}
+#latest:empty{display:none}
+#latest button{flex:none;width:66px;padding:0;border:0;background:none;font-size:.75rem}
+#latest img,#latest i{display:block;width:56px;height:56px;margin:auto;border-radius:50%;border:2px solid #d9ad55;object-fit:cover;background:#1b3042}
+#latest span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer{background:#0d1a27;border-top:1px solid #d9ad5555}
+footer button{flex:1;max-width:170px;border-radius:30px;font-size:.9rem;padding:9px 6px}
+footer button[onclick]::before{content:"➕ "}
+#home::before{content:"🇮🇶 "}
+#spin::before{content:"🌍 "}
+@media (prefers-reduced-motion:reduce){.spark{display:none}.candle::before{animation:none}}
+#ph img{object-fit:contain}
+main{position:relative;overflow:hidden;min-height:260px}
+main canvas{position:absolute;top:0;left:0}
 </style>
 </head>
 <body>
 <div id="intro"><canvas id="flag" width="720" height="460" aria-label="علم العراق"></canvas>
 <h1><span style="animation-delay:.3s">أهلاً</span> <span style="animation-delay:.6s">بكم</span> <span style="animation-delay:.9s">في</span><br><span style="animation-delay:1.3s">كوكب</span> <span style="animation-delay:1.7s">الشهداء</span></h1>
+<p id="verse">﴿وَلَا تَحْسَبَنَّ الَّذِينَ قُتِلُوا فِي سَبِيلِ اللَّهِ أَمْوَاتًا ۚ بَلْ أَحْيَاءٌ عِندَ رَبِّهِمْ يُرْزَقُونَ﴾</p>
+<div class="candles" aria-hidden="true"><b class="candle"></b><b class="candle"></b><b class="candle"></b></div>
 <button id="enter">ادخل</button></div>
 <script>
 (()=>{const c=document.getElementById('flag'),g=c.getContext('2d'),f=document.createElement('canvas');f.width=660;f.height=400;const x=f.getContext('2d');
@@ -58,14 +92,17 @@ const word=()=>{x.fillStyle='#fff';x.fillRect(0,133,660,133);x.fillStyle='#007a3
 document.fonts&&document.fonts.load("700 76px 'Reem Kufi'",'الله أكبر').then(word);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,intro=document.getElementById('intro');
 (function wave(ms){g.clearRect(0,0,720,460);for(let i=0;i<660;i+=3){const p=i*.016-(calm?0:ms||0)*.003,y=30+Math.sin(p)*22*(i/660+.15);g.drawImage(f,i,0,3,400,30+i,y,3,400);g.fillStyle=`rgba(0,0,0,${Math.max(0,Math.cos(p))*.25})`;g.fillRect(30+i,y,3,400)}if(!intro.classList.contains('go')&&!calm)requestAnimationFrame(wave)})();
+for(let i=0;i<28;i++){const p=document.createElement('b');p.className='spark';p.style.cssText=`left:${Math.random()*100}%;animation-duration:${5+Math.random()*7}s;animation-delay:${-Math.random()*9}s`;intro.appendChild(p)}
 document.getElementById('enter').onclick=()=>intro.classList.add('go');
 })();
 </script>
 <header><h1>ذاكرة شهداء العراق</h1><p>دوّر الكرة واضغط على أي مربع. اضغط على صورة حتى تشوف صاحبها.</p><input id="q" type="search" placeholder="ابحث بالاسم أو المحافظة" aria-label="ابحث بالاسم أو المحافظة" autocomplete="off"><div id="res" aria-live="polite"></div></header>
 <main id="stage"></main>
+<div id="latest" aria-label="آخر من انضاف"></div>
 <footer><button onclick="location.href='submit.html'">أرسل اسم شهيد</button><button id="home">ارجع للعراق</button><button id="spin">دوّر الكرة</button></footer>
 <section id="card" hidden aria-live="polite">
 <div id="ph"></div><h2 id="nm"></h2><p id="pl"></p><p id="dt"></p><p id="ds"></p>
+<div class="candles" aria-hidden="true"><b class="candle"></b></div>
 <div><button id="fat"></button> <button id="share">مشاركة</button></div>
 <button id="close">إغلاق</button>
 </section>
@@ -121,7 +158,7 @@ g.globalCompositeOperation='source-over';
 for(let i=0;i<14000;i++){g.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,20,10,.09)';g.fillRect(Math.random()*2048,Math.random()*1024,3,3)}
 // العلم العراقي على الكرة كلها
 function flag(){
- g.shadowBlur=0;[['#ce1126',0,Y(19.5)],['#ffffff',Y(19.5),Y(-19.5)],['#000000',Y(-19.5),1024]].forEach(([c,a,b])=>{g.fillStyle=c;g.fillRect(0,a,2048,b-a)});
+ g.shadowBlur=0;[['#ce1126',0,Y(18.7)],['#ffffff',Y(18.7),Y(-18.7)],['#000000',Y(-18.7),1024]].forEach(([c,a,b])=>{g.fillStyle=c;g.fillRect(0,a,2048,b-a)});
  g.fillStyle='#007a3d';g.font="700 120px 'Reem Kufi',Tajawal,Tahoma";g.textAlign='center';g.textBaseline='middle';g.direction='rtl';
  [X(44),X(-136)].forEach(x=>g.fillText('الله أكبر',x,512));
 }
@@ -144,17 +181,21 @@ const stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.1
 const size=rad(STEP)*.82;
 const inst=new THREE.InstancedMesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({transparent:true,opacity:.18,depthWrite:false}),tiles.length);
 const o=new THREE.Object3D(),col=new THREE.Color();
-const color=t=>Math.abs(t.lat)<19.5?0x000000:0xffffff;
-const photos=[];
-// صورة الشهيد على الكرة
-const side=rad(STEP)*.82;
-tiles.forEach((t,i)=>{if(!t.m)return;
- const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
- const frame=()=>{};
- x.fillStyle='#10202e';x.fillRect(0,0,256,256);x.fillStyle='#9fb0bd';x.beginPath();x.arc(128,100,46,0,7);x.fill();x.beginPath();x.ellipse(128,250,88,86,0,Math.PI,0);x.fill();frame();
- const tex=new THREE.CanvasTexture(c);
- if(t.m.photo){const im=new Image();im.onload=()=>{const k=Math.min(im.width,im.height);x.drawImage(im,(im.width-k)/2,(im.height-k)/4,k,k,0,0,256,256);frame();tex.needsUpdate=true};im.src=t.m.photo}
- const q=new THREE.Mesh(new THREE.PlaneGeometry(side,side),new THREE.MeshBasicMaterial({map:tex}));q.position.copy(vec(t.lat,t.lon,1.004));q.lookAt(vec(t.lat,t.lon,2));q.userData.i=i;globe.add(q);photos.push(q)});
+const color=t=>Math.abs(t.lat)<18.7?0x000000:0xffffff;
+// صور الشهداء: كل ١٠٢٤ صورة تنجمع بنسيج واحد حتى يبقى الموقع خفيف
+const named=tiles.filter(t=>t.m),photos=[];
+for(let p=0;p<named.length;p+=1024){
+ const group=named.slice(p,p+1024),cols=Math.ceil(Math.sqrt(group.length)),c=document.createElement('canvas');c.width=c.height=cols*64;
+ const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c),pos=[],uv=[],idx=[];
+ group.forEach((t,n)=>{const cx=n%cols*64,cy=Math.floor(n/cols)*64;
+  x.fillStyle='#10202e';x.fillRect(cx,cy,64,64);x.fillStyle='#9fb0bd';x.beginPath();x.arc(cx+32,cy+25,12,0,7);x.fill();x.beginPath();x.ellipse(cx+32,cy+64,22,22,0,Math.PI,0);x.fill();
+  if(t.m.photo){const im=new Image();im.onload=()=>{const k=64/Math.max(im.width,im.height),w=im.width*k,h=im.height*k;x.fillStyle='#10202e';x.fillRect(cx,cy,64,64);x.drawImage(im,cx+(64-w)/2,cy+(64-h)/2,w,h);tex.needsUpdate=true};im.src=t.m.photo}
+  const g2=new THREE.PlaneGeometry(rad(STEP)*.82,rad(STEP)*.82),o2=new THREE.Object3D();o2.position.copy(vec(t.lat,t.lon,1.004));o2.lookAt(vec(t.lat,t.lon,2));o2.updateMatrix();g2.applyMatrix4(o2.matrix);
+  pos.push(...g2.attributes.position.array);const u=g2.attributes.uv.array;for(let k=0;k<u.length;k+=2)uv.push((n%cols+u[k])/cols,1-(Math.floor(n/cols)+1-u[k+1])/cols);
+  idx.push(...Array.from(g2.index.array,v=>v+n*4));g2.dispose()});
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);
+ globe.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex})));
+}
 tiles.forEach((t,i)=>{o.position.copy(vec(t.lat,t.lon,1));o.lookAt(vec(t.lat,t.lon,2));o.updateMatrix();inst.setMatrixAt(i,o.matrix);inst.setColorAt(i,col.setHex(color(t)))});
 globe.add(inst);inst.renderOrder=2;
 const rings=[];
@@ -164,20 +205,23 @@ let fit=4,spinning=false,selected=null;
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();fit=Math.max(3.4,1.1/(Math.tan(rad(20))*cam.aspect));goal=fit}
 addEventListener('resize',resize);resize();
 function fly(lat,lon,z){const y=globe.rotation.y,d=-rad(lon)-y;target={x:rad(lat),y:y+Math.atan2(Math.sin(d),Math.cos(d))};goal=z;spinning=false}
-function home(){fly(12,44,Math.max(1.8,fit*.45))}
+function home(){fly(12,44,fit)}
 cam.position.z=14;globe.rotation.y=2.5;
 home();
 
 function paint(i,hex){inst.setColorAt(i,col.setHex(hex));inst.instanceColor.needsUpdate=true}
-function close(){if(selected!==null)paint(selected,color(tiles[selected]));selected=null;card.hidden=true}
+function close(){if(selected!==null){paint(selected,color(tiles[selected]));goal=fit}selected=null;card.hidden=true}
 function show(i){
  close();selected=i;paint(i,0xffffff);
- fly(tiles[i].lat-14,tiles[i].lon,Math.min(goal,Math.max(2.2,fit*.6)));
+ fly(tiles[i].lat-14,tiles[i].lon,fit);
  const t=tiles[i],m=t.m||{name:"مربع فارغ",place:t.iq?"داخل العراق":"",date:"",details:"ما انضاف اسم لهذا المربع بعد.",photo:""};
  const ph=document.getElementById('ph');ph.textContent="";
  if(m.photo){const im=new Image();im.src=m.photo;im.alt=m.name;ph.appendChild(im)}else ph.textContent="الصورة";
  [['nm',m.name],['pl',m.place],['dt',m.date?'سنة الاستشهاد: '+m.date:''],['ds',m.details]].forEach(([id,v])=>document.getElementById(id).textContent=v);
  card.hidden=false;extras(t.m);
+ if(t.m&&t.m.id&&!t.m.full&&online())firebase.firestore().collection('martyrs').doc(t.m.id).get().then(d=>{if(!d.exists)return;Object.assign(t.m,d.data(),{full:true});if(selected!==i)return;
+  if(t.m.photo){const im=new Image();im.src=t.m.photo;im.alt=t.m.name;ph.textContent='';ph.appendChild(im)}
+  document.getElementById('dt').textContent=t.m.date?'سنة الاستشهاد: '+t.m.date:'';document.getElementById('ds').textContent=t.m.details||''}).catch(()=>{});
 }
 
 const el=renderer.domElement,pts=new Map(),ray=new THREE.Raycaster();
@@ -208,7 +252,9 @@ function find(){
  found.slice(0,20).forEach(([t,i])=>{const b=document.createElement('button');b.textContent=t.m.name+'، '+t.m.place;b.onclick=()=>{res.textContent='';q.value='';q.blur();show(i)};res.appendChild(b)});
 }
 q.oninput=find;
-document.getElementById('enter').addEventListener('click',()=>{cam.position.z=14;globe.rotation.y=2.5;home()});
+let entry=0;
+document.getElementById('enter').addEventListener('click',()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return home();close();target=null;spinning=false;cam.position.z=26;entry=performance.now()});
+renderer.domElement.addEventListener('pointerdown',()=>{if(entry){entry=0;goal=cam.position.z}});
 document.getElementById('close').onclick=close;
 document.getElementById('home').onclick=()=>{close();home()};
 document.getElementById('spin').onclick=()=>{close();spinning=!spinning;target=null;goal=fit};
@@ -231,11 +277,27 @@ async function extras(m){
 }
 const linked=tiles.findIndex(t=>t.m&&location.hash==='#m-'+(t.m.id||martyrs.indexOf(t.m)));
 if(linked>=0){document.getElementById('intro').classList.add('go');show(linked)}
+new ResizeObserver(resize).observe(stage);
+// آخر من انضاف
+const latest=document.getElementById('latest');
+martyrs.slice(-12).reverse().forEach(m=>{const i=tiles.findIndex(t=>t.m===m);if(i<0)return;const b=document.createElement('button'),n=document.createElement('span');let pic=document.createElement('i');if(m.photo){pic=new Image();pic.src=m.photo;pic.alt=''}n.textContent=m.name;b.append(pic,n);b.onclick=()=>show(i);latest.appendChild(b)});
+let dir=-1,hold=0;latest.onpointerdown=()=>hold=Date.now()+5000;
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{if(Date.now()<hold||latest.scrollWidth<=latest.clientWidth)return;const a=latest.scrollLeft;latest.scrollLeft+=dir;if(latest.scrollLeft===a)dir=-dir},40);
+resize();home();
+// العدّاد يصعد
+let shown=0;const up=setInterval(()=>{shown=Math.min(martyrs.length,shown+Math.max(1,Math.ceil(martyrs.length/40)));count.textContent='عدد الأسماء الموثقة: '+shown;if(shown>=martyrs.length)clearInterval(up)},40);
+// شمعة الفاتحة
+const fatBtn=document.getElementById('fat');new MutationObserver(()=>card.classList.toggle('lit',fatBtn.disabled)).observe(fatBtn,{attributes:true,attributeFilter:['disabled']});
 (function loop(ms){
  const s=(ms||0)/1000;
  if(spinning)globe.rotation.y+=.003;
  if(target){globe.rotation.x+=(target.x-globe.rotation.x)*.05;globe.rotation.y+=(target.y-globe.rotation.y)*.05;if(Math.abs(target.x-globe.rotation.x)+Math.abs(target.y-globe.rotation.y)<.002)target=null}
- cam.position.z+=(goal-cam.position.z)*.05;
+ if(entry){
+  const p=Math.min(1,(performance.now()-entry)/5500),e=1-Math.pow(1-p,3),end=fit*.95;
+  globe.rotation.y=-rad(44)-(1-e)*Math.PI*6;globe.rotation.x=rad(12)*e+(1-e)*.6;
+  cam.position.z=goal=26+(end-26)*e;target=null;
+  if(p===1)entry=0;
+ }else cam.position.z+=(goal-cam.position.z)*.05;
  if(!calm){clouds.rotation.y=s*.012;stars.rotation.y=s*.004;rings.forEach(r=>{const k=(s*.6+r.userData.d)%1;r.scale.setScalar(1+k*2.5);r.material.opacity=1-k})}
  renderer.render(scene,cam);requestAnimationFrame(loop)
 })();
@@ -247,7 +309,12 @@ if(linked>=0){document.getElementById('intro').classList.add('go');show(linked)}
 <script>
 async function start(){
  if(typeof CONFIG==='undefined'||!CONFIG.apiKey){window.DATA=[['بغداد',1],['البصرة',2],['الموصل',3]].map(([place,i])=>({name:'اسم الشهيد (مثال '+i+')',place,date:'٠٠٠٠',details:'هنا تكتب النبذة.',photo:''}))}
- else try{firebase.initializeApp(CONFIG);const q=await firebase.firestore().collection('martyrs').get();window.DATA=q.docs.map(d=>({...d.data(),id:d.id}))}
+ else try{firebase.initializeApp(CONFIG);
+ // الملف الثابت أولاً، حتى ما تنصرف قراءات من الداتا بيس
+ const file=await fetch('data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+ if(file&&file.length)window.DATA=file.map(m=>({id:m.id,name:m.name,place:m.place,photo:m.t}));else{const db=firebase.firestore(),x=await db.collection('index').get();
+ window.DATA=x.docs.sort((a,b)=>a.id.localeCompare(b.id)).flatMap(d=>(d.data().items||[]).map(m=>({id:m.id,name:m.name,place:m.place,photo:m.t})));
+ if(!window.DATA.length){const q=await db.collection('martyrs').get();window.DATA=q.docs.map(d=>({...d.data(),id:d.id,full:true}))}}}
  catch(e){console.error(e);document.querySelector('header p').textContent='ما گدرنا نحمّل الأسماء. حدّث الصفحة.'}
  const x=document.createElement('script');x.textContent=document.getElementById('app').textContent;document.body.appendChild(x);
 }

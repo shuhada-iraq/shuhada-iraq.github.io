@@ -13,7 +13,7 @@ ul{padding:0}[hidden]{display:none!important}
 <form id="login"><input id="em" type="email" placeholder="الإيميل" required><input id="pw" type="password" placeholder="كلمة السر" required><button>دخول</button></form>
 <div id="panel" hidden>
 <form id="add"><input id="name" placeholder="اسم الشهيد" required><input id="place" placeholder="المحافظة" required><input id="date" placeholder="سنة الاستشهاد"><textarea id="details" placeholder="نبذة" rows="3"></textarea><label>الصورة<input id="photo" type="file" accept="image/*"></label><button id="save">إضافة</button></form>
-<h2>طلبات العوائل</h2><ul id="wait"></ul><h2>الأسماء المنشورة</h2><ul id="list"></ul><button id="out">خروج</button>
+<h2>طلبات العوائل</h2><ul id="wait"></ul><h2>الأسماء المنشورة</h2><ul id="list"></ul><button id="fix" type="button">ترتيب الأسماء القديمة (مرة وحدة)</button><button id="exp" type="button">نشر الأسماء: نزّل data.json</button><button id="out">خروج</button>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
@@ -24,18 +24,32 @@ if(typeof CONFIG==='undefined'||!CONFIG.apiKey){document.getElementById('msg').t
 firebase.initializeApp(CONFIG);
 const $=id=>document.getElementById(id),db=firebase.firestore().collection('martyrs'),auth=firebase.auth();
 const say=t=>$('msg').textContent=t;
-let stop;
-auth.onAuthStateChanged(u=>{$('login').hidden=!!u;$('panel').hidden=!u;if(stop)stop();if(u)stop=db.onSnapshot(q=>{$('list').textContent='';q.forEach(d=>{const li=document.createElement('li'),b=document.createElement('button');li.textContent=d.data().name+'، '+d.data().place;b.textContent='حذف';b.onclick=()=>{if(confirm('تحذف هذا الاسم؟'))d.ref.delete().catch(()=>say('ما انحذف. تأكد من الصلاحيات.'))};li.appendChild(b);$('list').appendChild(li)})})});
-const pend=firebase.firestore().collection('pending');let stopP;
-auth.onAuthStateChanged(u=>{if(stopP)stopP();if(u)stopP=pend.onSnapshot(q=>{$('wait').textContent='';q.forEach(d=>{const m=d.data(),li=document.createElement('li'),t=document.createElement('span');li.style.flexWrap='wrap';t.textContent=[m.name,m.place,m.date,m.details].filter(Boolean).join('، ');
- if(m.photo&&m.photo.startsWith('data:image/')){const im=new Image(90);im.src=m.photo;li.appendChild(im)}li.appendChild(t);
- [['موافقة',async()=>{const b=firebase.firestore().batch();b.set(db.doc(d.id),m);b.delete(d.ref);await b.commit()}],['رفض',()=>d.ref.delete()]].forEach(([k,f])=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>f().catch(()=>say('ما تنفذ. تأكد من الصلاحيات.'));li.appendChild(b)});$('wait').appendChild(li)})},()=>say('ما گدرنا نقرأ الطلبات.'))});
+const fs=firebase.firestore(),ix=fs.collection('index'),pend=fs.collection('pending');let stop,stopP,chunks=[];
+const fail=()=>say('ما تنفذ. تأكد من قواعد Firestore والإنترنت.');
+// صورة مصغرة للكرة
+async function thumb(src){if(!src)return'';const im=new Image();im.src=src;await im.decode();const k=64/Math.max(im.width,im.height),w=im.width*k,h=im.height*k,c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#10202e';g.fillRect(0,0,64,64);g.drawImage(im,(64-w)/2,(64-h)/2,w,h);return c.toDataURL('image/jpeg',.7)}
+async function publish(id,m){
+ const item={id,name:m.name,place:m.place,t:await thumb(m.photo)};
+ let c=chunks.find(c=>c.items.length<200);if(!c){c={key:'p'+String(chunks.length).padStart(3,'0')+Date.now(),items:[]};chunks.push(c)}
+ const b=fs.batch();b.set(db.doc(id),m);b.set(ix.doc(c.key),{items:firebase.firestore.FieldValue.arrayUnion(item)},{merge:true});await b.commit();
+}
+async function remove(c,item){const b=fs.batch();b.delete(db.doc(item.id));b.update(ix.doc(c.key),{items:firebase.firestore.FieldValue.arrayRemove(item)});await b.commit()}
+function button(text,f){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=()=>f().catch(fail);return b}
+auth.onAuthStateChanged(u=>{$('login').hidden=!!u;$('panel').hidden=!u;if(stop)stop();if(stopP)stopP();if(!u)return;
+ stop=ix.onSnapshot(q=>{chunks=q.docs.map(d=>({key:d.id,items:d.data().items||[]}));$('list').textContent='';chunks.forEach(c=>c.items.forEach(m=>{const li=document.createElement('li');li.textContent=m.name+'، '+m.place;li.appendChild(button('حذف',async()=>{if(confirm('تحذف هذا الاسم؟'))await remove(c,m)}));$('list').appendChild(li)}))},fail);
+ stopP=pend.onSnapshot(q=>{$('wait').textContent='';q.forEach(d=>{const m=d.data(),li=document.createElement('li'),t=document.createElement('span');li.style.flexWrap='wrap';t.textContent=[m.name,m.place,m.date,m.details].filter(Boolean).join('، ');
+  if(m.photo&&m.photo.startsWith('data:image/')){const im=new Image(90);im.src=m.photo;li.appendChild(im)}
+  li.append(t,button('موافقة',async()=>{await publish(d.id,m);await d.ref.delete()}),button('رفض',()=>d.ref.delete()));$('wait').appendChild(li)})},fail)});
+$('exp').onclick=async()=>{try{const items=(await ix.get()).docs.sort((a,b)=>a.id.localeCompare(b.id)).flatMap(d=>d.data().items||[]);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));a.download='data.json';a.click();say('نزل الملف وبيه '+items.length+' اسم. ارفعه على GitHub.')}catch(e){fail()}};
+// مرة وحدة: يضيف الأسماء القديمة للفهرس
+$('fix').onclick=async()=>{$('fix').disabled=true;say('دا يترتب...');try{const have=new Set((await ix.get()).docs.flatMap(d=>(d.data().items||[]).map(m=>m.id)));for(const d of (await db.get()).docs)if(!have.has(d.id)){await publish(d.id,d.data());await new Promise(r=>setTimeout(r,300))}say('تم الترتيب.')}catch(e){fail()}$('fix').disabled=false};
 $('login').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(()=>say('الإيميل أو كلمة السر غلط.'))};
 $('out').onclick=()=>auth.signOut();
 // تصغير الصورة حتى تنحفظ ويا الاسم
 async function shrink(f){if(!f)return'';const im=await createImageBitmap(f),k=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}
 $('add').onsubmit=async e=>{e.preventDefault();$('save').disabled=true;say('دا ينحفظ...');
- try{const m={photo:await shrink($('photo').files[0])};['name','place','date','details'].forEach(k=>m[k]=$(k).value.trim());await db.add(m);$('add').reset();say('انضاف الاسم.')}
+ try{const m={photo:await shrink($('photo').files[0])};['name','place','date','details'].forEach(k=>m[k]=$(k).value.trim());await publish(db.doc().id,m);$('add').reset();say('انضاف الاسم.')}
  catch(err){say('ما انحفظ. تأكد من الصلاحيات والإنترنت.')}
  $('save').disabled=false};
 </script></body></html>
